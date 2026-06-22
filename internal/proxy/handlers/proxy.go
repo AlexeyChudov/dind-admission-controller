@@ -1,4 +1,4 @@
-package proxy
+package handlers
 
 import (
 	"fmt"
@@ -56,6 +56,7 @@ func HandleHTTP(log *slog.Logger) http.HandlerFunc {
 		} else {
 			log.Error("Failed to get client IP address:", err)
 		}
+		log.Info("Request HEADERS: ", r.Header)
 
 		resp, err := client.Do(r)
 		if err != nil {

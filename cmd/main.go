@@ -1,9 +1,12 @@
 package main
 
 import (
-	"github.com/AlexeyChudov/dind-admission-controller/internal/http/proxy"
+	"github.com/AlexeyChudov/dind-admission-controller/internal/proxy/handlers"
 	"log/slog"
+	"net/url"
+
 	"net/http"
+	"net/http/httputil"
 	"os"
 	"time"
 
@@ -17,17 +20,27 @@ const (
 )
 
 func main() {
-	config := config.MustLoad()
-	log := setupLogger(config.Env)
-	server := http.Server{
-		Addr:         config.Address,
-		ReadTimeout:  config.Timeout * time.Second,
-		WriteTimeout: config.Timeout * time.Second,
-		IdleTimeout:  config.IdleTimeout * time.Second,
-	}
-	server.Handler = http.HandlerFunc(proxy.HandleHTTP(log))
+	cfg := config.MustLoad()
+	log := setupLogger(cfg.Env)
 
-	log.Info("server started at %s", server.Addr)
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pReq *httputil.ProxyRequest) {
+			dockerURL, err := url.Parse("http://127.0.0.1:2375")
+			if err != nil {
+				log.Error("failed to parse docker url")
+			}
+			pReq.SetURL(dockerURL)
+		},
+	}
+
+	server := http.Server{
+		Addr:         cfg.Address,
+		ReadTimeout:  cfg.Timeout * time.Second,
+		WriteTimeout: cfg.Timeout * time.Second,
+		IdleTimeout:  cfg.IdleTimeout * time.Second,
+	}
+	server.Handler = handlers.Logger(log, proxy)
+	log.Info("server started at", server.Addr)
 
 	if err := server.ListenAndServe(); err != nil {
 		log.Error("failed to start server")
