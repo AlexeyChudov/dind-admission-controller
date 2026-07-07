@@ -12,6 +12,7 @@ type Config struct {
 	HTTPserver `yaml:"http-server"`
 	Env        string `yaml:"env" env:"ENV" env-required:"true"`
 	DockerHost string `yaml:"docker_host" env-required:"true"`
+	PolicyPath string `yaml:"policy_path"`
 }
 
 type HTTPserver struct {
