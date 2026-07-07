@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"github.com/AlexeyChudov/dind-admission-controller/internal/proxy/handlers"
 	"log/slog"
+	"net"
 	"net/url"
+	"strings"
 
 	"net/http"
 	"net/http/httputil"
@@ -23,16 +27,12 @@ func main() {
 	cfg := config.MustLoad()
 	log := setupLogger(cfg.Env)
 
-	proxy := &httputil.ReverseProxy{
-		Rewrite: func(pReq *httputil.ProxyRequest) {
-			dockerURL, err := url.Parse("http://127.0.0.1:2375")
-			if err != nil {
-				log.Error("failed to parse docker url")
-			}
-			pReq.SetURL(dockerURL)
-		},
-	}
+	proxy, err := createDockerProxy(cfg.DockerHost)
 
+	if err != nil {
+		log.Error("Error creating docker proxy", err)
+		os.Exit(1)
+	}
 	server := http.Server{
 		Addr:         cfg.Address,
 		ReadTimeout:  cfg.Timeout * time.Second,
@@ -47,6 +47,35 @@ func main() {
 	}
 	log.Info("server stopped")
 
+}
+
+func createDockerProxy(dockerHost string) (*httputil.ReverseProxy, error) {
+	var transport *http.Transport
+	var targetURL *url.URL
+
+	switch {
+	case strings.HasPrefix(dockerHost, "unix://"):
+		socketPath := strings.TrimPrefix(dockerHost, "unix://")
+		targetURL = &url.URL{Scheme: "http", Host: "localhost"} // host не важен
+		transport = &http.Transport{
+			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+				return (&net.Dialer{}).DialContext(ctx, "unix", socketPath)
+			},
+		}
+	case strings.HasPrefix(dockerHost, "tcp://"):
+		// убираем префикс, оставляем host:port
+		addr := strings.TrimPrefix(dockerHost, "tcp://")
+		targetURL = &url.URL{Scheme: "http", Host: addr}
+		transport = &http.Transport{}
+	default:
+		return nil, fmt.Errorf("unsupported docker-host scheme: %s", dockerHost)
+	}
+
+	proxy := httputil.NewSingleHostReverseProxy(targetURL)
+	proxy.Transport = transport
+	proxy.FlushInterval = 200 * time.Millisecond // для стримов
+	fmt.Println("proxy", proxy)
+	return proxy, nil
 }
 
 func setupLogger(env string) *slog.Logger {

@@ -5,12 +5,13 @@ import (
 	"os"
 	"time"
 
-	"github.com/ilyakaznacheev/cleanenv"
+	yaml "gopkg.in/yaml.v3"
 )
 
 type Config struct {
 	HTTPserver `yaml:"http-server"`
 	Env        string `yaml:"env" env:"ENV" env-required:"true"`
+	DockerHost string `yaml:"docker_host" env-required:"true"`
 }
 
 type HTTPserver struct {
@@ -30,7 +31,11 @@ func MustLoad() *Config {
 	}
 
 	var config Config
-	if err := cleanenv.ReadConfig(configPath, &config); err != nil {
+	rawConfig, err := os.ReadFile(configPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := yaml.Unmarshal(rawConfig, &config); err != nil {
 		log.Fatalf("failed to read config %s", err)
 	}
 
