@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/AlexeyChudov/dind-admission-controller/internal/proxy/handlers"
+	"github.com/AlexeyChudov/dind-admission-controller/internal/handlers"
 	"log/slog"
 	"net/url"
 
@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/AlexeyChudov/dind-admission-controller/internal/config"
+	"github.com/AlexeyChudov/dind-admission-controller/internal/middleware"
+	"github.com/AlexeyChudov/dind-admission-controller/internal/policy"
 )
 
 const (
@@ -22,6 +24,10 @@ const (
 func main() {
 	cfg := config.MustLoad()
 	log := setupLogger(cfg.Env)
+	p, err := policy.LoadPolicy(cfg.PolicyPath)
+	if err != nil {
+		log.Error("failed to load policy", err)
+	}
 
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(pReq *httputil.ProxyRequest) {
@@ -39,7 +45,7 @@ func main() {
 		WriteTimeout: cfg.Timeout * time.Second,
 		IdleTimeout:  cfg.IdleTimeout * time.Second,
 	}
-	server.Handler = handlers.Logger(log, proxy)
+	server.Handler = handlers.Logger(log, middleware.PolicyMiddleware(p, proxy))
 	log.Info("server started at", server.Addr)
 
 	if err := server.ListenAndServe(); err != nil {
