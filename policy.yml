@@ -1,0 +1,53 @@
+# Безопасность
+deny_privileged: true
+forbidden_capabilities:
+  - SYS_ADMIN
+  - NET_ADMIN
+  - SYS_PTRACE
+  - DAC_OVERRIDE
+  - SYS_MODULE
+  - SYS_RAWIO
+require_cap_drop:
+  - ALL
+forbidden_bind_mounts:
+  - /var/run/docker.sock
+  - /etc
+  - /proc
+  - /sys
+
+force_read_only: false
+require_security_opt:
+  - no-new-privileges
+
+# Ресурсы
+resource_limits:
+  memory_min_mb: 64
+  memory_max_mb: 4096
+  cpu_quota_min: 10000    # 0.1 CPU
+  cpu_quota_max: 400000   # 4 CPUs
+  pids_max: 1000
+forbid_ulimits_override: true
+
+# Сеть
+forbidden_networks:
+  - host
+  - none
+allow_host_pid: false
+forbidden_ports:
+  - 22
+  - 3389
+  - 6379
+  - 27017
+allowed_port_ranges:
+  - start: 8000
+    end: 9999
+  - start: 30000
+    end: 32767
+
+# Образы
+allowed_images: []  # пустой = всё разрешено
+forbid_latest_tag: true
+allowed_registries:
+  - docker.io
+  - registry.local
+

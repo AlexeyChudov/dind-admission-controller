@@ -1,8 +1,13 @@
 
 env: "local"
 http-server:
-  address: "localhost:8080"
+  address: "localhost:2375"
   timeout: 4s #на установлеение соединения с клитентом
   idle_timeout: 60s # на бездействие
-docker_host: "unix:///var/run/docker.sock"
-policy_path : "policy.yaml"
+tls:
+  ca_path: "/etc/docker/certs/ca.pem"
+  cert_path: "./certs/cert.pem"
+  key_path: "./certs/key.pem"
+docker_host: "tcp://localhost:2376"
+policy_path : "policy.yml"
+
