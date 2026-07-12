@@ -14,6 +14,7 @@ func Logger(log *slog.Logger, next http.Handler) http.Handler {
 			bodyPresenceFlag = true
 		}
 		dump, err := httputil.DumpRequest(r, bodyPresenceFlag)
+		r.Body.Close()
 		if err != nil {
 			log.Error("failed to dump request", err)
 		}

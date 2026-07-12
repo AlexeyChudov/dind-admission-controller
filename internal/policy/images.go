@@ -35,7 +35,7 @@ func checkImagePolicy(p *Policy, cc ContainerCreate) []string {
 		}
 	}
 
-	// 3. Проверка registry (белый список регистри)
+	// 3. Проверка registry (белый список)
 	if len(p.AllowedRegistries) > 0 {
 		registry := extractRegistry(image)
 		allowed := false

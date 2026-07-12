@@ -9,7 +9,6 @@ import (
 type PolicyRule func(container ContainerCreate) []string
 
 // ContainerCreate — полная структура запроса на создание контейнера
-// (ключевые поля, которые проверяем)
 type ContainerCreate struct {
 	Image      string `json:"Image"`
 	Hostname   string `json:"Hostname,omitempty"`
@@ -106,10 +105,6 @@ type Policy struct {
 	AllowedImages     []string `yaml:"allowed_images"`
 	ForbidLatestTag   bool     `yaml:"forbid_latest_tag"`
 	AllowedRegistries []string `yaml:"allowed_registries"`
-
-	// Метаданные
-	RequiredLabels     []string `yaml:"required_labels"`
-	ForbidLabelRemoval []string `yaml:"forbid_label_removal"`
 }
 
 // ResourceLimits — лимиты ресурсов
@@ -150,7 +145,6 @@ func (p *Policy) CheckContainerCreate(body []byte) ([]string, error) {
 	violations = append(violations, checkResourcePolicy(p, *cc)...)
 	violations = append(violations, checkNetworkPolicy(p, *cc)...)
 	violations = append(violations, checkImagePolicy(p, *cc)...)
-	violations = append(violations, checkMetadataPolicy(p, *cc)...)
 
 	return violations, nil
 }

@@ -26,7 +26,6 @@ func checkSecurityPolicy(p *Policy, cc ContainerCreate) []string {
 				fmt.Sprintf("capability %s is forbidden", cap))
 		}
 	}
-
 	// 3. Обязательный сброс capabilities
 	// Проверяем, что ВСЕ указанные в require_cap_drop присутствуют в CapDrop
 	if len(p.RequireCapDrop) > 0 {

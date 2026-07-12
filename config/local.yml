@@ -8,6 +8,7 @@ tls:
   ca_path: "/etc/docker/certs/ca.pem"
   cert_path: "./certs/cert.pem"
   key_path: "./certs/key.pem"
-docker_host: "tcp://localhost:2376"
-policy_path : "policy.yml"
+#docker_host: "tcp://127.0.0.1:2376"
+docker_host: "unix:///var/run/docker.sock"
+policy_path : "config/policy.yml"
 
